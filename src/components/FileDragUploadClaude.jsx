@@ -1,89 +1,91 @@
-import React, { useState,useCallback } from "react";
-
+import React, { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
+
 const FileDragUploadClaude = () => {
+  // Stores the actual File object selected via drag/drop or click
   const [file, setFile] = useState(undefined);
+
+  // Stores base64 preview of the file (used to show image preview)
   const [preview, setPreview] = useState(null);
 
+  /**
+   * onDrop is called automatically by react-dropzone
+   * when user drops files or selects via file picker
+   */
+  const onDrop = useCallback((acceptedFiles) => {
+    // Browser API to read file content
+    const reader = new FileReader();
 
-  const onDrop = useCallback(acceptedFiles => {
+    // react-dropzone gives files as an array
+    const selectedFile = acceptedFiles[0];
+    setFile(selectedFile);
 
-      const reader = new FileReader();
-
-
-    // file read takes time to when fully loaded this function will called
+    /**
+     * FileReader works asynchronously
+     * onload will be triggered AFTER file is fully read
+     */
     reader.onload = function () {
-      // console.log('file',file.result)
+      // reader.result contains base64 string
       setPreview(reader.result);
     };
-    
 
-    reader.readAsDataURL(acceptedFiles[0]);
-    // Do something with the files
-  }, [])
-  const {getRootProps, getInputProps, isDragActive} = useDropzone({onDrop})
+    // Converts file into base64 URL (useful for preview)
+    reader.readAsDataURL(selectedFile);
+  }, []);
+
+  /**
+   * useDropzone hook handles:
+   * - drag & drop
+   * - click to upload
+   * - file input handling internally
+   */
+  const {
+    getRootProps, // props for drop area container
+    getInputProps, // props for hidden input element
+    isDragActive, // boolean when file is being dragged
+  } = useDropzone({ onDrop });
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
     if (typeof file === "undefined") return;
 
-    // created formData object to send to backend
-
+    // FormData used to send file to backend
     const formData = new FormData();
 
+    // Append file with key name "file"
     formData.append("file", file);
-
-    console.log(e.target);
 
     console.log("file", file);
   };
 
-//   const handleFileChange = (e) => {
-//     // console.log(e.target.file.value);
-
-//     //  showing file list (arrayLike)
-//     console.log(e.target.files);
-//     setFile(e.target.files[0]);
-
-//     // browser api to read file content
-  
-
-// // JS executes line by line
-// // ↓
-// // onload callback is registered
-// // ↓
-// // readAsDataURL starts file reading (async)
-// // ↓
-// // JS continues (non-blocking)
-// // ↓
-// // File finishes loading
-// // ↓
-// // onload callback is triggered
-//   };
-
   return (
     <>
       <form onSubmit={handleSubmit}>
-        {/* <input
-          type="file"
-          name="file"
-          placeholder="upload"
-          onChange={handleFileChange}
-          required
-        /> */}
-          <div {...getRootProps()}>
-      <input {...getInputProps()} />
-      {
-        isDragActive ?
-          <p>Drop the files here ...</p> :
-          <p>Drag 'n' drop some files here, or click to select files</p>
-      }
-    </div>
+        {/* 
+          getRootProps → applied to div
+          makes div behave like a file drop zone
+        */}
+        <div {...getRootProps()}>
+          {/* 
+            getInputProps → applied to input
+            react-dropzone controls this input internally
+          */}
+          <input {...getInputProps()} />
+
+          {/* UI feedback when dragging */}
+          {isDragActive ? (
+            <p>Drop the files here ...</p>
+          ) : (
+            <p>Drag 'n' drop some files here, or click to select files</p>
+          )}
+        </div>
+
         <button type="submit">Submit</button>
       </form>
 
-      {preview && <img src={preview} alt="previewImage"></img>}
+      {/* Image preview after file load */}
+      {preview && <img src={preview} alt="previewImage" />}
     </>
   );
 };
